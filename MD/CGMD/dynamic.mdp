@@ -12,7 +12,7 @@ cutoff-scheme            = Verlet
 nstlist                  = 20
 ns_type                  = grid
 pbc                      = xyz
-verlet-buffer-tolerance  = 0.005
+verlet-buffer-tolerance  = 0.0005
 
 coulombtype              = reaction-field 
 rcoulomb                 = 1.1
