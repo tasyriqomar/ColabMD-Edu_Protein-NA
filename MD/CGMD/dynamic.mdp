@@ -23,8 +23,8 @@ vdw-modifier             = Potential-shift-verlet
 rvdw                     = 1.1
 
 ; Added for coupled DNA/protein ring constraints
-lincs-order              = 4
-lincs-iter               = 2
+lincs-order              = 6
+lincs-iter               = 4
 
 tcoupl                   = v-rescale 
 tc-grps                  = system
