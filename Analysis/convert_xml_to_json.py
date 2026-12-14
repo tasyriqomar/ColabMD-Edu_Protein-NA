@@ -3,8 +3,17 @@ import json
 import glob
 import xml.etree.ElementTree as ET
 
-# 1. Define your Google Drive Path
+# 1. Define your Google Drive Path (preserved so worker.py dynamic path patching continues to work)
 target_dir = "/content/drive/MyDrive/ColabMD-Edu_Protein-NA/Analysis/split_pdbs/"
+
+
+def get_text(elem, tag):
+    """Safely extract and strip text from an XML child tag, returning '' if missing or empty."""
+    if elem is None:
+        return ""
+    child = elem.find(tag)
+    return child.text.strip() if (child is not None and child.text is not None) else ""
+
 
 data = {}
 
@@ -16,7 +25,7 @@ else:
         item_path = os.path.join(target_dir, item)
         
         if os.path.isdir(item_path) and item.startswith("pdb_"):
-            # 🔍 FIX: Search for any XML file ending in _report.xml inside the folder
+            # Search for any XML file ending in _report.xml inside the folder
             xml_files = glob.glob(os.path.join(item_path, "*_report.xml"))
             
             if xml_files:
@@ -27,8 +36,7 @@ else:
                     tree = ET.parse(report_path)
                     root = tree.getroot()
 
-                    pdb_id_element = root.find("pdbid")
-                    pdb_id = pdb_id_element.text if pdb_id_element is not None else item
+                    pdb_id = get_text(root, "pdbid") or item
 
                     binding_sites_data = []
 
@@ -37,21 +45,27 @@ else:
                         interactions = binding_site.find("interactions")
                         lig_props = binding_site.find("lig_properties")
                         
-                        lig_data = {child.tag: child.text for child in lig_props} if lig_props is not None else {}
+                        lig_data = {
+                            child.tag: (child.text.strip() if child.text is not None else "")
+                            for child in lig_props
+                        } if lig_props is not None else {}
 
                         site_data = {
                             "identifiers": {
-                                "longname": identifiers.find("longname").text if identifiers.find("longname") is not None else "",
-                                "ligtype": identifiers.find("ligtype").text if identifiers.find("ligtype") is not None else "",
-                                "hetid": identifiers.find("hetid").text if identifiers.find("hetid") is not None else "",
-                                "chain": identifiers.find("chain").text if identifiers.find("chain") is not None else "",
-                                "position": identifiers.find("position").text if identifiers.find("position") is not None else "",
-                                "smiles": identifiers.find("smiles").text if identifiers.find("smiles") is not None else "",
-                                "inchikey": identifiers.find("inchikey").text.strip() if identifiers.find("inchikey") is not None else ""
+                                "longname": get_text(identifiers, "longname"),
+                                "ligtype": get_text(identifiers, "ligtype"),
+                                "hetid": get_text(identifiers, "hetid"),
+                                "chain": get_text(identifiers, "chain"),
+                                "position": get_text(identifiers, "position"),
+                                "smiles": get_text(identifiers, "smiles"),
+                                "inchikey": get_text(identifiers, "inchikey"),
                             },
                             "lig_properties": lig_data,
                             "bs_residues": [
-                                {child.tag: child.text for child in residue}
+                                {
+                                    child.tag: (child.text.strip() if child.text is not None else "")
+                                    for child in residue
+                                }
                                 for residue in binding_site.findall("bs_residues/bs_residue")
                             ],
                             "interactions": {}
@@ -60,7 +74,10 @@ else:
                         if interactions is not None:
                             for group in interactions:
                                 site_data["interactions"][group.tag] = [
-                                    {child.tag: child.text for child in atom}
+                                    {
+                                        child.tag: (child.text.strip() if child.text is not None else "")
+                                        for child in atom
+                                    }
                                     for atom in group
                                 ]
 
